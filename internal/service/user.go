@@ -2,13 +2,18 @@ package service
 
 import (
 	"context"
+	"errors"
+	"log/slog"
+
+	"github.com/gorilla/mux"
+	"golang.org/x/crypto/bcrypt"
+
 	api "github.com/LHyphen/realworld/api/realworld"
 	"github.com/LHyphen/realworld/internal/conf"
 	"github.com/LHyphen/realworld/internal/data"
+	"github.com/LHyphen/realworld/internal/data/model"
 	"github.com/LHyphen/realworld/internal/server/handler"
 	"github.com/LHyphen/realworld/pkg/jwt"
-	"github.com/gorilla/mux"
-	"log/slog"
 )
 
 var _ api.UserServer = (*UserService)(nil)
@@ -32,20 +37,95 @@ func NewUserService(logger *slog.Logger, cfg *conf.Bootstrap, userRepo *data.Use
 }
 
 func (this *UserService) RegisterRoutes(r *mux.Router) {
-	handler.Post(r, "/api/user/login", this.UserLogin)
+	handler.Post(r, "/api/users/login", this.UserLogin)
 	handler.Post(r, "/api/users", this.UserRegister)
 	handler.Get(r, "/api/user", this.GetCurrentUser)
 	handler.Put(r, "/api/user", this.UpdateUser)
 }
 
 func (this *UserService) UserLogin(ctx context.Context, req *api.UserLoginRequest) (*api.UserLoginReply, error) {
-	//TODO implement me
-	panic("implement me")
+	resp := new(api.UserLoginReply)
+
+	if req.User == nil {
+		return resp, errors.New("user is nil")
+	}
+	if req.User.Email == "" {
+		return nil, errors.New("email is empty")
+	}
+	if req.User.Password == "" {
+		return nil, errors.New("password is empty")
+	}
+
+	m := this.userRepo.GetByEmail(req.User.Email)
+	if m == nil {
+		return nil, errors.New("user not found")
+	}
+
+	err := bcrypt.CompareHashAndPassword([]byte(m.Password), []byte(req.User.Password))
+	if err != nil {
+		return nil, errors.New("wrong password")
+	}
+
+	token, _, err := this.jwtClient.NewToken(m.ID)
+	if err != nil {
+		this.log.Error("new token error", "error", err, "email", req.User.Email)
+		return nil, errors.New("token gen error")
+	}
+
+	resp.User = &api.User{
+		Email:    m.Email,
+		Token:    token,
+		Username: m.Username,
+		Bio:      m.Bio,
+		Image:    m.Image,
+	}
+	return resp, nil
 }
 
 func (this *UserService) UserRegister(ctx context.Context, req *api.UserRegisterRequest) (*api.UserRegisterReply, error) {
-	//TODO implement me
-	panic("implement me")
+	resp := new(api.UserRegisterReply)
+
+	if req.User == nil {
+		return nil, errors.New("user is nil")
+	}
+	if req.User.Email == "" {
+		return nil, errors.New("email is empty")
+	}
+	if req.User.Password == "" {
+		return nil, errors.New("password is empty")
+	}
+	if req.User.Username == "" {
+		return nil, errors.New("username is empty")
+	}
+
+	password, _ := bcrypt.GenerateFromPassword([]byte(req.User.Password), bcrypt.DefaultCost)
+
+	m := &model.User{
+		Email:    req.User.Email,
+		Username: req.User.Username,
+		Password: string(password),
+	}
+
+	err := this.userRepo.Insert(m)
+	if err != nil {
+		this.log.Error("insert user error", "error", err, "email", req.User.Email)
+		return nil, errors.New("db error")
+	}
+
+	token, _, err := this.jwtClient.NewToken(m.ID)
+	if err != nil {
+		this.log.Error("new token error", "error", err, "email", req.User.Email)
+		return nil, errors.New("token gen error")
+	}
+
+	resp.User = &api.User{
+		Email:    m.Email,
+		Token:    token,
+		Username: m.Username,
+		Bio:      "",
+		Image:    "",
+	}
+	return resp, nil
 }
 
 func (this *UserService) GetCurrentUser(ctx context.Context, req *api.GetCurrentUserRequest) (*api.GetCurrentUserReply, error) {

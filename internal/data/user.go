@@ -21,3 +21,33 @@ func NewUserRepo(logger *slog.Logger, data *Data) *UserRepo {
 	}
 	return repo
 }
+
+func (this *UserRepo) Session() *xorm.Session {
+	return this.db.Table("user")
+}
+
+func (this *UserRepo) Insert(m *model.User) error {
+	_, err := this.Session().Insert(m)
+	if err != nil {
+		this.log.Error(err.Error())
+	}
+	return err
+}
+
+func (this *UserRepo) GetById(id int64) (m *model.User) {
+	m = new(model.User)
+	ex, err := this.Session().Where("id=?", id).Get(m)
+	if err != nil || !ex {
+		return nil
+	}
+	return
+}
+
+func (this *UserRepo) GetByEmail(email string) (m *model.User) {
+	m = new(model.User)
+	ex, err := this.Session().Where("email=?", email).Get(m)
+	if err != nil || !ex {
+		return nil
+	}
+	return
+}

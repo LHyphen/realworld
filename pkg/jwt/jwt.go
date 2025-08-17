@@ -26,7 +26,7 @@ func (c *Client) NewToken(userId int64) (string, int64, error) {
 		ExpiresAt: jwt.NewNumericDate(expireAt),
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	tokenString, err := token.SignedString(c.secret)
+	tokenString, err := token.SignedString([]byte(c.secret))
 	if err != nil {
 		return "", 0, err
 	}
