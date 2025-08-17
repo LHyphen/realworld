@@ -62,7 +62,7 @@ func Post[Req any, Res any](r *mux.Router, path string, handler func(context.Con
 }
 
 func Put[Req any, Res any](r *mux.Router, path string, handler func(context.Context, Req) (Res, error)) {
-	r.NewRoute().Methods(http.MethodGet).Path(path).HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	r.NewRoute().Methods(http.MethodPut).Path(path).HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req Req
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)

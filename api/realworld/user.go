@@ -50,7 +50,10 @@ type GetCurrentUserReply struct {
 }
 
 type UpdateUserRequest struct {
-	User *User `json:"user"`
+	User *struct {
+		User
+		Password string `json:"password"`
+	} `json:"user"`
 }
 
 type UpdateUserReply struct {

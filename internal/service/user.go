@@ -91,12 +91,20 @@ func (this *UserService) UserRegister(ctx context.Context, req *api.UserRegister
 	}
 	if req.User.Email == "" {
 		return nil, errors.New("email is empty")
+	} else {
+		if m := this.userRepo.GetByEmail(req.User.Email); m != nil {
+			return nil, errors.New("user is exist")
+		}
 	}
 	if req.User.Password == "" {
 		return nil, errors.New("password is empty")
 	}
 	if req.User.Username == "" {
 		return nil, errors.New("username is empty")
+	} else {
+		if m := this.userRepo.GetByUsername(req.User.Email); m != nil {
+			return nil, errors.New("user is exist")
+		}
 	}
 
 	password, _ := bcrypt.GenerateFromPassword([]byte(req.User.Password), bcrypt.DefaultCost)
@@ -136,7 +144,7 @@ func (this *UserService) GetCurrentUser(ctx context.Context, req *api.GetCurrent
 
 	m := this.userRepo.GetById(userId)
 	if m == nil {
-		return resp, errors.New("user not found")
+		return nil, errors.New("user not found")
 	}
 
 	resp.User = &api.User{
@@ -151,6 +159,42 @@ func (this *UserService) GetCurrentUser(ctx context.Context, req *api.GetCurrent
 }
 
 func (this *UserService) UpdateUser(ctx context.Context, req *api.UpdateUserRequest) (*api.UpdateUserReply, error) {
-	//TODO implement me
-	panic("implement me")
+	resp := new(api.UpdateUserReply)
+
+	userId := middleware.GetUserId(ctx)
+
+	m := this.userRepo.GetById(userId)
+	if m == nil {
+		return nil, errors.New("user not found")
+	}
+
+	if req.User.Email != "" {
+		m.Email = req.User.Email
+	}
+	if req.User.Username != "" {
+		m.Username = req.User.Username
+	}
+	m.Bio = req.User.Bio
+	m.Image = req.User.Image
+
+	if err := bcrypt.CompareHashAndPassword([]byte(m.Password), []byte(req.User.Password)); err != nil {
+		password, err := bcrypt.GenerateFromPassword([]byte(req.User.Password), bcrypt.DefaultCost)
+		if err != nil {
+			this.log.Error("bcrypt error", "error", err, "password", req.User.Password)
+			return nil, err
+		}
+		m.Password = string(password)
+	}
+
+	this.userRepo.Update(m)
+
+	resp.User = &api.User{
+		Email:    m.Email,
+		Token:    "",
+		Username: m.Username,
+		Bio:      m.Bio,
+		Image:    m.Image,
+	}
+
+	return resp, nil
 }

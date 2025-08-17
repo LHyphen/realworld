@@ -51,3 +51,20 @@ func (this *UserRepo) GetByEmail(email string) (m *model.User) {
 	}
 	return
 }
+
+func (this *UserRepo) GetByUsername(username string) (m *model.User) {
+	m = new(model.User)
+	ex, err := this.Session().Where("username=?", username).Get(m)
+	if err != nil || !ex {
+		return nil
+	}
+	return
+}
+
+func (this *UserRepo) Update(m *model.User) error {
+	_, err := this.Session().Where("id=?", m.ID).AllCols().Update(m)
+	if err != nil {
+		this.log.Error(err.Error())
+	}
+	return err
+}
