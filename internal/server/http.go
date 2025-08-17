@@ -4,6 +4,7 @@ import (
 	"github.com/LHyphen/realworld/internal/conf"
 	"github.com/LHyphen/realworld/internal/server/middleware"
 	"github.com/LHyphen/realworld/internal/service"
+	"github.com/LHyphen/realworld/pkg/jwt"
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 	"log/slog"
@@ -11,7 +12,9 @@ import (
 	"time"
 )
 
-func NewHttpServer(logger *slog.Logger, cfg *conf.Bootstrap, userService *service.UserService) *http.Server {
+func NewHttpServer(logger *slog.Logger, cfg *conf.Bootstrap, jwtClient *jwt.Client,
+	userService *service.UserService,
+) *http.Server {
 
 	router := mux.NewRouter()
 
@@ -27,7 +30,7 @@ func NewHttpServer(logger *slog.Logger, cfg *conf.Bootstrap, userService *servic
 	router.Use(
 		cors,
 		handlers.RecoveryHandler(),
-		middleware.Auth(),
+		middleware.Auth(jwtClient),
 		// TODO 请求超时处理
 	)
 

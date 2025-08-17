@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/LHyphen/realworld/internal/data"
 	"github.com/LHyphen/realworld/internal/server"
+	"github.com/LHyphen/realworld/internal/server/middleware"
 	"github.com/LHyphen/realworld/internal/service"
 	"log/slog"
 	"net/http"
@@ -32,9 +33,10 @@ func NewApp(flagconf string, logger *slog.Logger) (*App, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	jwtClient := middleware.NewJwtClient(cfg)
 	userRepo := data.NewUserRepo(logger, dataData)
-	userService := service.NewUserService(logger, cfg, userRepo)
-	httpServer := server.NewHttpServer(logger, cfg, userService)
+	userService := service.NewUserService(logger, cfg, userRepo, jwtClient)
+	httpServer := server.NewHttpServer(logger, cfg, jwtClient, userService)
 	app := &App{
 		server: httpServer,
 		log:    logger.With("module", "app"),

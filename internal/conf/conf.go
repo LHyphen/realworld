@@ -3,6 +3,7 @@ package conf
 type Bootstrap struct {
 	Server *Server `yaml:"server"`
 	Data   *Data   `yaml:"data"`
+	Jwt    *Jwt    `yaml:"jwt"`
 }
 
 type Server struct {
@@ -31,4 +32,9 @@ type Redis struct {
 	DB           int64  `yaml:"db"`
 	ReadTimeout  int64  `yaml:"read_timeout"`
 	WriteTimeout int64  `yaml:"write_timeout"`
+}
+
+type Jwt struct {
+	Secret string `yaml:"secret"`
+	Expire int64  `yaml:"expire"`
 }

@@ -1,11 +1,13 @@
 package data
 
 import (
-	"github.com/LHyphen/realworld/internal/conf"
-	_ "github.com/mattn/go-sqlite3"
 	"log/slog"
+
+	_ "modernc.org/sqlite"
 	"xorm.io/xorm"
 	"xorm.io/xorm/names"
+
+	"github.com/LHyphen/realworld/internal/conf"
 )
 
 type Data struct {
