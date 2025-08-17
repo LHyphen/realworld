@@ -46,7 +46,7 @@ func Auth(jwtClient *jwt.Client) mux.MiddlewareFunc {
 				return
 			}
 
-			r.WithContext(context.WithValue(r.Context(), "userId", userIdStr))
+			r = r.WithContext(context.WithValue(r.Context(), "userId", userIdStr))
 			next.ServeHTTP(w, r)
 		})
 	}

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"github.com/LHyphen/realworld/internal/server/middleware"
 	"log/slog"
 
 	"github.com/gorilla/mux"
@@ -129,8 +130,24 @@ func (this *UserService) UserRegister(ctx context.Context, req *api.UserRegister
 }
 
 func (this *UserService) GetCurrentUser(ctx context.Context, req *api.GetCurrentUserRequest) (*api.GetCurrentUserReply, error) {
-	//TODO implement me
-	panic("implement me")
+	resp := new(api.GetCurrentUserReply)
+
+	userId := middleware.GetUserId(ctx)
+
+	m := this.userRepo.GetById(userId)
+	if m == nil {
+		return resp, errors.New("user not found")
+	}
+
+	resp.User = &api.User{
+		Email:    m.Email,
+		Token:    "",
+		Username: m.Username,
+		Bio:      m.Bio,
+		Image:    m.Image,
+	}
+
+	return resp, nil
 }
 
 func (this *UserService) UpdateUser(ctx context.Context, req *api.UpdateUserRequest) (*api.UpdateUserReply, error) {

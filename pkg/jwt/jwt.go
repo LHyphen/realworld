@@ -41,9 +41,18 @@ func (c *Client) Parse(tokenString string) (string, int64, error) {
 		return "", 0, err
 	}
 
-	if claims, ok := token.Claims.(jwt.RegisteredClaims); ok {
-		return claims.Subject, claims.ExpiresAt.Unix(), nil
-	} else {
+	if !token.Valid {
 		return "", 0, errors.New("invalid token")
 	}
+
+	subject, err := token.Claims.GetSubject()
+	if err != nil {
+		return "", 0, err
+	}
+	expiresAt, err := token.Claims.GetExpirationTime()
+	if err != nil {
+		return "", 0, err
+	}
+
+	return subject, expiresAt.Unix(), nil
 }
