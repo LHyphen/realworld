@@ -26,9 +26,11 @@ func Get[Req any, Res any](r *mux.Router, path string, handler func(context.Cont
 			params[k] = v
 		}
 
-		err = json.NewDecoder(bytes.NewBuffer(must(json.Marshal(params)))).Decode(&req)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		if len(params) > 0 {
+			err = json.NewDecoder(bytes.NewBuffer(must(json.Marshal(params)))).Decode(&req)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
 		}
 
 		res, err := handler(r.Context(), req)
@@ -45,6 +47,15 @@ func Get[Req any, Res any](r *mux.Router, path string, handler func(context.Cont
 func Post[Req any, Res any](r *mux.Router, path string, handler func(context.Context, Req) (Res, error)) {
 	r.NewRoute().Methods(http.MethodPost).Path(path).HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req Req
+
+		vars := mux.Vars(r)
+		if len(vars) > 0 {
+			err := json.NewDecoder(bytes.NewBuffer(must(json.Marshal(vars)))).Decode(&req)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
+		}
+
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -64,9 +75,41 @@ func Post[Req any, Res any](r *mux.Router, path string, handler func(context.Con
 func Put[Req any, Res any](r *mux.Router, path string, handler func(context.Context, Req) (Res, error)) {
 	r.NewRoute().Methods(http.MethodPut).Path(path).HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req Req
+
+		vars := mux.Vars(r)
+		if len(vars) > 0 {
+			err := json.NewDecoder(bytes.NewBuffer(must(json.Marshal(vars)))).Decode(&req)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
+		}
+
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+		}
+
+		res, err := handler(r.Context(), req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(res)
+	})
+}
+
+func Delete[Req any, Res any](r *mux.Router, path string, handler func(context.Context, Req) (Res, error)) {
+	r.NewRoute().Methods(http.MethodDelete).Path(path).HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req Req
+
+		vars := mux.Vars(r)
+		if len(vars) > 0 {
+			err := json.NewDecoder(bytes.NewBuffer(must(json.Marshal(vars)))).Decode(&req)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
 		}
 
 		res, err := handler(r.Context(), req)

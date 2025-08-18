@@ -35,7 +35,8 @@ func NewApp(flagconf string, logger *slog.Logger) (*App, func(), error) {
 	}
 	jwtClient := middleware.NewJwtClient(cfg)
 	userRepo := data.NewUserRepo(logger, dataData)
-	userService := service.NewUserService(logger, cfg, userRepo, jwtClient)
+	userFollowRepo := data.NewUserFollowRepo(logger, dataData)
+	userService := service.NewUserService(logger, cfg, userRepo, userFollowRepo, jwtClient)
 	httpServer := server.NewHttpServer(logger, cfg, jwtClient, userService)
 	app := &App{
 		server: httpServer,

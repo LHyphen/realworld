@@ -11,6 +11,9 @@ type UserServer interface {
 	UserRegister(ctx context.Context, req *UserRegisterRequest) (*UserRegisterReply, error)
 	GetCurrentUser(ctx context.Context, req *GetCurrentUserRequest) (*GetCurrentUserReply, error)
 	UpdateUser(ctx context.Context, req *UpdateUserRequest) (*UpdateUserReply, error)
+	GetProfile(ctx context.Context, req *GetProfileRequest) (*GetProfileReply, error)
+	FollowUser(ctx context.Context, req *FollowUserRequest) (*FollowUserReply, error)
+	UnfollowUser(ctx context.Context, req *UnfollowUserRequest) (*UnfollowUserReply, error)
 }
 
 type User struct {
@@ -58,4 +61,35 @@ type UpdateUserRequest struct {
 
 type UpdateUserReply struct {
 	User *User `json:"user"`
+}
+
+type Profile struct {
+	Username  string `json:"username"`
+	Bio       string `json:"bio"`
+	Image     string `json:"image"`
+	Following bool   `json:"following"`
+}
+
+type GetProfileRequest struct {
+	Username string `json:"username"`
+}
+
+type GetProfileReply struct {
+	Profile *Profile `json:"profile"`
+}
+
+type FollowUserRequest struct {
+	Username string `json:"username"`
+}
+
+type FollowUserReply struct {
+	Profile *Profile `json:"profile"`
+}
+
+type UnfollowUserRequest struct {
+	Username string `json:"username"`
+}
+
+type UnfollowUserReply struct {
+	Profile *Profile `json:"profile"`
 }

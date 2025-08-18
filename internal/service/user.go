@@ -4,10 +4,9 @@ import (
 	"context"
 	"errors"
 	"github.com/LHyphen/realworld/internal/server/middleware"
-	"log/slog"
-
 	"github.com/gorilla/mux"
 	"golang.org/x/crypto/bcrypt"
+	"log/slog"
 
 	api "github.com/LHyphen/realworld/api/realworld"
 	"github.com/LHyphen/realworld/internal/conf"
@@ -20,18 +19,20 @@ import (
 var _ api.UserServer = (*UserService)(nil)
 
 type UserService struct {
-	log       *slog.Logger
-	cfg       *conf.Bootstrap
-	userRepo  *data.UserRepo
-	jwtClient *jwt.Client
+	log            *slog.Logger
+	cfg            *conf.Bootstrap
+	userRepo       *data.UserRepo
+	jwtClient      *jwt.Client
+	userFollowRepo *data.UserFollowRepo
 }
 
-func NewUserService(logger *slog.Logger, cfg *conf.Bootstrap, userRepo *data.UserRepo, jwtClient *jwt.Client) *UserService {
+func NewUserService(logger *slog.Logger, cfg *conf.Bootstrap, userRepo *data.UserRepo, userFollowRepo *data.UserFollowRepo, jwtClient *jwt.Client) *UserService {
 	svc := &UserService{
-		log:       logger.With("module", "service/User"),
-		cfg:       cfg,
-		userRepo:  userRepo,
-		jwtClient: jwtClient,
+		log:            logger.With("module", "service/User"),
+		cfg:            cfg,
+		userRepo:       userRepo,
+		jwtClient:      jwtClient,
+		userFollowRepo: userFollowRepo,
 	}
 
 	return svc
@@ -42,6 +43,9 @@ func (this *UserService) RegisterRoutes(r *mux.Router) {
 	handler.Post(r, "/api/users", this.UserRegister)
 	handler.Get(r, "/api/user", this.GetCurrentUser)
 	handler.Put(r, "/api/user", this.UpdateUser)
+	handler.Get(r, "/api/profiles/{username}", this.GetProfile)
+	handler.Post(r, "/api/profiles/{username}/follow", this.FollowUser)
+	handler.Delete(r, "/api/profiles/{username}/follow", this.UnfollowUser)
 }
 
 func (this *UserService) UserLogin(ctx context.Context, req *api.UserLoginRequest) (*api.UserLoginReply, error) {
@@ -196,5 +200,90 @@ func (this *UserService) UpdateUser(ctx context.Context, req *api.UpdateUserRequ
 		Image:    m.Image,
 	}
 
+	return resp, nil
+}
+
+func (this *UserService) GetProfile(ctx context.Context, req *api.GetProfileRequest) (*api.GetProfileReply, error) {
+	resp := new(api.GetProfileReply)
+
+	userInfo := this.userRepo.GetByUsername(req.Username)
+	if userInfo == nil {
+		return nil, errors.New("profile not found")
+	}
+
+	profile := &api.Profile{
+		Username: userInfo.Username,
+		Bio:      userInfo.Bio,
+		Image:    userInfo.Image,
+	}
+
+	userId := middleware.GetUserId(ctx)
+	if userId != 0 {
+		isFollow := this.userFollowRepo.IsFollow(userId, userInfo.ID)
+		profile.Following = isFollow
+	}
+
+	resp.Profile = profile
+	return resp, nil
+}
+
+func (this *UserService) FollowUser(ctx context.Context, req *api.FollowUserRequest) (*api.FollowUserReply, error) {
+	resp := new(api.FollowUserReply)
+
+	userId := middleware.GetUserId(ctx)
+	if userId == 0 {
+		return nil, errors.New("authentication exception")
+	}
+
+	targetUser := this.userRepo.GetByUsername(req.Username)
+	if targetUser == nil {
+		return nil, errors.New("user not found")
+	}
+
+	uf := this.userFollowRepo.GetUserFollow(userId, targetUser.ID)
+	if uf == nil {
+		this.userFollowRepo.Insert(&model.UserFollow{
+			UserId:     userId,
+			FollowerId: targetUser.ID,
+		})
+	}
+
+	profile := &api.Profile{
+		Username:  targetUser.Username,
+		Bio:       targetUser.Bio,
+		Image:     targetUser.Image,
+		Following: true,
+	}
+
+	resp.Profile = profile
+	return resp, nil
+}
+
+func (this *UserService) UnfollowUser(ctx context.Context, req *api.UnfollowUserRequest) (*api.UnfollowUserReply, error) {
+	resp := new(api.UnfollowUserReply)
+
+	userId := middleware.GetUserId(ctx)
+	if userId == 0 {
+		return nil, errors.New("authentication exception")
+	}
+
+	targetUser := this.userRepo.GetByUsername(req.Username)
+	if targetUser == nil {
+		return nil, errors.New("user not found")
+	}
+
+	uf := this.userFollowRepo.GetUserFollow(userId, targetUser.ID)
+	if uf != nil {
+		this.userFollowRepo.Delete(uf)
+	}
+
+	profile := &api.Profile{
+		Username:  targetUser.Username,
+		Bio:       targetUser.Bio,
+		Image:     targetUser.Image,
+		Following: false,
+	}
+
+	resp.Profile = profile
 	return resp, nil
 }
