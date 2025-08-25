@@ -2,11 +2,11 @@ package realworld
 
 import (
 	"context"
+	"github.com/LHyphen/realworld/pkg/handler"
 	"github.com/gorilla/mux"
 )
 
 type UserServer interface {
-	RegisterRoutes(r *mux.Router)
 	UserLogin(ctx context.Context, req *UserLoginRequest) (*UserLoginReply, error)
 	UserRegister(ctx context.Context, req *UserRegisterRequest) (*UserRegisterReply, error)
 	GetCurrentUser(ctx context.Context, req *GetCurrentUserRequest) (*GetCurrentUserReply, error)
@@ -14,6 +14,16 @@ type UserServer interface {
 	GetProfile(ctx context.Context, req *GetProfileRequest) (*GetProfileReply, error)
 	FollowUser(ctx context.Context, req *FollowUserRequest) (*FollowUserReply, error)
 	UnfollowUser(ctx context.Context, req *UnfollowUserRequest) (*UnfollowUserReply, error)
+}
+
+func RegisterUser(r *mux.Router, s UserServer) {
+	handler.Post(r, "/api/users/login", s.UserLogin)
+	handler.Post(r, "/api/users", s.UserRegister)
+	handler.Get(r, "/api/user", s.GetCurrentUser)
+	handler.Put(r, "/api/user", s.UpdateUser)
+	handler.Get(r, "/api/profiles/{username}", s.GetProfile)
+	handler.Post(r, "/api/profiles/{username}/follow", s.FollowUser)
+	handler.Delete(r, "/api/profiles/{username}/follow", s.UnfollowUser)
 }
 
 type User struct {

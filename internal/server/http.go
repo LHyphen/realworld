@@ -1,6 +1,7 @@
 package server
 
 import (
+	api "github.com/LHyphen/realworld/api/realworld"
 	"github.com/LHyphen/realworld/internal/conf"
 	"github.com/LHyphen/realworld/internal/server/middleware"
 	"github.com/LHyphen/realworld/internal/service"
@@ -35,7 +36,7 @@ func NewHttpServer(logger *slog.Logger, cfg *conf.Bootstrap, jwtClient *jwt.Clie
 	)
 
 	// 注册路由
-	userService.RegisterRoutes(router)
+	api.RegisterUser(router, userService)
 
 	// Declare Server config
 	server := &http.Server{

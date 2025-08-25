@@ -3,16 +3,15 @@ package service
 import (
 	"context"
 	"errors"
-	"github.com/LHyphen/realworld/internal/server/middleware"
-	"github.com/gorilla/mux"
-	"golang.org/x/crypto/bcrypt"
 	"log/slog"
+
+	"golang.org/x/crypto/bcrypt"
 
 	api "github.com/LHyphen/realworld/api/realworld"
 	"github.com/LHyphen/realworld/internal/conf"
 	"github.com/LHyphen/realworld/internal/data"
 	"github.com/LHyphen/realworld/internal/data/model"
-	"github.com/LHyphen/realworld/internal/server/handler"
+	"github.com/LHyphen/realworld/internal/server/middleware"
 	"github.com/LHyphen/realworld/pkg/jwt"
 )
 
@@ -36,16 +35,6 @@ func NewUserService(logger *slog.Logger, cfg *conf.Bootstrap, userRepo *data.Use
 	}
 
 	return svc
-}
-
-func (this *UserService) RegisterRoutes(r *mux.Router) {
-	handler.Post(r, "/api/users/login", this.UserLogin)
-	handler.Post(r, "/api/users", this.UserRegister)
-	handler.Get(r, "/api/user", this.GetCurrentUser)
-	handler.Put(r, "/api/user", this.UpdateUser)
-	handler.Get(r, "/api/profiles/{username}", this.GetProfile)
-	handler.Post(r, "/api/profiles/{username}/follow", this.FollowUser)
-	handler.Delete(r, "/api/profiles/{username}/follow", this.UnfollowUser)
 }
 
 func (this *UserService) UserLogin(ctx context.Context, req *api.UserLoginRequest) (*api.UserLoginReply, error) {
